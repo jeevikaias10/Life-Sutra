@@ -282,7 +282,7 @@ with col2:
     author_country = required_text_input(
         "Country",
         "author_country",
-        value="India"
+        value=""
     )
     author_orcid = optional_text_input(
         "ORCID ID (Optional)",
@@ -347,7 +347,7 @@ for i in range(st.session_state.coauthors):
         c_country = required_text_input(
             "Country",
             f"co_country_{i}",
-            value="India"
+            value=""
         )
         c_orcid = optional_text_input(
             "ORCID ID (Optional)",
