@@ -29,7 +29,6 @@ if "next_coauthor_id" not in st.session_state:
 st.markdown("""
 <style>
 
-/* Main Background */
 .stApp {
     background: linear-gradient(
         135deg,
@@ -40,14 +39,12 @@ st.markdown("""
     color: #302044;
 }
 
-/* Main Content */
 .block-container {
     max-width: 1250px;
     padding-top: 2rem;
     padding-bottom: 3rem;
 }
 
-/* Header */
 .main-header {
     background: linear-gradient(
         120deg,
@@ -76,7 +73,6 @@ st.markdown("""
     font-size: 16px;
 }
 
-/* Welcome Message */
 .welcome-text {
     background: rgba(255,255,255,0.85);
     padding: 18px 22px;
@@ -87,7 +83,6 @@ st.markdown("""
     font-size: 15px;
 }
 
-/* Section Titles */
 .section-title {
     background: linear-gradient(
         100deg,
@@ -105,13 +100,11 @@ st.markdown("""
     box-shadow: 0 4px 12px rgba(91, 52, 145, 0.06);
 }
 
-/* Subheadings */
 h2, h3 {
     color: #58308B !important;
     font-weight: 750 !important;
 }
 
-/* Main Author and Co-author Cards */
 [data-testid="stVerticalBlockBorderWrapper"] {
     background: #FFFFFF;
     border: 1px solid #E5D8F5;
@@ -120,7 +113,6 @@ h2, h3 {
     padding: 10px;
 }
 
-/* Input Fields */
 .stTextInput input,
 .stTextArea textarea,
 .stNumberInput input {
@@ -131,14 +123,12 @@ h2, h3 {
     min-height: 43px;
 }
 
-/* Input Focus */
 .stTextInput input:focus,
 .stTextArea textarea:focus {
     border: 1px solid #8754C7 !important;
     box-shadow: 0 0 0 3px #EDE2FF !important;
 }
 
-/* Labels */
 .stTextInput label,
 .stTextArea label,
 .stSelectbox label,
@@ -147,13 +137,11 @@ h2, h3 {
     font-weight: 650 !important;
 }
 
-/* Select Box */
 .stSelectbox div[data-baseweb="select"] {
     background: #FBF9FF !important;
     border-radius: 11px !important;
 }
 
-/* File Upload */
 [data-testid="stFileUploader"] {
     background: #F9F5FF;
     border: 1.5px dashed #A987D6;
@@ -161,7 +149,6 @@ h2, h3 {
     padding: 16px;
 }
 
-/* Buttons */
 .stButton button {
     background: linear-gradient(
         110deg,
@@ -176,7 +163,6 @@ h2, h3 {
     transition: all 0.3s ease;
 }
 
-/* Button Hover */
 .stButton button:hover {
     background: linear-gradient(
         110deg,
@@ -187,7 +173,6 @@ h2, h3 {
     box-shadow: 0 7px 18px rgba(117, 65, 200, 0.25);
 }
 
-/* Submit Button */
 div.st-key-submit_paper button {
     background: linear-gradient(
         110deg,
@@ -203,17 +188,14 @@ div.st-key-submit_paper button {
     box-shadow: 0 7px 20px rgba(117, 65, 200, 0.25);
 }
 
-/* Checkbox */
 .stCheckbox label {
     color: #58358A !important;
 }
 
-/* Divider */
 hr {
     border-color: #E7DDF5;
 }
 
-/* Footer */
 .footer {
     background: #281344;
     padding: 28px;
@@ -236,20 +218,14 @@ hr {
 """, unsafe_allow_html=True)
 
 # ==========================================
-# WEBSITE HEADER
+# WEBSITE HEADER - ONLY ONCE
 # ==========================================
 
 st.markdown("""
 <div class="main-header">
-
     <h1>✦ LIFE SUTRA</h1>
-
     <p>Research Paper Submission Portal</p>
-
-    <p>
-        Share Knowledge • Inspire Research • Create Impact
-    </p>
-
+    <p>Share Knowledge • Inspire Research • Create Impact</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -386,8 +362,6 @@ st.caption(
     "Add multiple co-authors. Each co-author has the same details as the main author."
 )
 
-# ADD CO-AUTHOR
-
 if st.button("＋ Add Co-author", key="add_coauthor"):
 
     new_id = st.session_state.next_coauthor_id
@@ -400,11 +374,7 @@ if st.button("＋ Add Co-author", key="add_coauthor"):
 
 coauthor_data = []
 
-# DISPLAY CO-AUTHORS
-
-for i, coauthor_id in enumerate(
-    st.session_state.coauthor_ids
-):
+for i, coauthor_id in enumerate(st.session_state.coauthor_ids):
 
     with st.container(border=True):
 
@@ -461,16 +431,12 @@ for i, coauthor_id in enumerate(
             "orcid": c_orcid
         })
 
-        # DELETE SPECIFIC CO-AUTHOR
-
         if st.button(
             f"🗑 Delete Co-author {i + 1}",
             key=f"delete_co_{coauthor_id}"
         ):
 
-            st.session_state.coauthor_ids.remove(
-                coauthor_id
-            )
+            st.session_state.coauthor_ids.remove(coauthor_id)
 
             st.rerun()
 
@@ -491,7 +457,9 @@ research_paper = st.file_uploader(
     key="research_paper"
 )
 
-st.caption("Accepted formats: PDF and DOCX. Maximum intended file size: 200 MB, subject to Streamlit configuration.")
+st.caption(
+    "Accepted formats: PDF and DOCX. Maximum intended file size: 200 MB, subject to Streamlit configuration."
+)
 
 st.markdown("### Supplementary Materials")
 
@@ -518,7 +486,6 @@ st.markdown("""
 <h2 style="text-align:center;">
     Ready to Submit Your Research?
 </h2>
-
 <p style="text-align:center;color:#89779F;">
     Review your details before submitting your manuscript.
 </p>
@@ -531,8 +498,6 @@ if st.button(
 ):
 
     errors = []
-
-    # REQUIRED FIELDS
 
     required_fields = {
         "Research Paper Title": research_title,
@@ -551,20 +516,10 @@ if st.button(
     for field, value in required_fields.items():
 
         if not value.strip():
-
-            errors.append(
-                f"{field} is required."
-            )
-
-    # RESEARCH TYPE VALIDATION
+            errors.append(f"{field} is required.")
 
     if research_type == "Select Research Type":
-
-        errors.append(
-            "Please select a Research Type."
-        )
-
-    # KEYWORDS VALIDATION
+        errors.append("Please select a Research Type.")
 
     keyword_list = [
         k.strip()
@@ -573,12 +528,7 @@ if st.button(
     ]
 
     if not 3 <= len(keyword_list) <= 8:
-
-        errors.append(
-            "Please enter 3 to 8 keywords."
-        )
-
-    # MAIN AUTHOR EMAIL VALIDATION
+        errors.append("Please enter 3 to 8 keywords.")
 
     email_pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
@@ -586,26 +536,13 @@ if st.button(
         email_pattern,
         author_email.strip()
     ):
-
-        errors.append(
-            "Please enter a valid Author Email Address."
-        )
-
-    # MANUSCRIPT VALIDATION
+        errors.append("Please enter a valid Author Email Address.")
 
     if not research_paper:
-
-        errors.append(
-            "Please upload your Research Paper."
-        )
+        errors.append("Please upload your Research Paper.")
 
     if research_paper and research_paper.size > 200 * 1024 * 1024:
-
-        errors.append(
-            "Research Paper must be smaller than 200 MB."
-        )
-
-    # CO-AUTHOR VALIDATION
+        errors.append("Research Paper must be smaller than 200 MB.")
 
     for i, coauthor in enumerate(coauthor_data):
 
@@ -632,16 +569,11 @@ if st.button(
                 f"Enter a valid email for Co-author {i + 1}."
             )
 
-    # DISPLAY VALIDATION RESULTS
-
     if errors:
 
-        st.error(
-            "Please correct the following details:"
-        )
+        st.error("Please correct the following details:")
 
         for error in errors:
-
             st.warning(error)
 
     else:
@@ -659,42 +591,25 @@ if st.button(
         st.markdown("### Submission Preview")
 
         st.write("**Paper Title:**", research_title)
-
         st.write("**Research Category:**", research_category)
-
         st.write("**Research Type:**", research_type)
-
         st.write("**Main Author:**", author_name)
-
         st.write("**Author Email:**", author_email)
-
         st.write("**Institution:**", author_institution)
-
         st.write("**Keywords:**", ", ".join(keyword_list))
-
         st.write("**Manuscript:**", research_paper.name)
-
-        st.write(
-            "**Number of Co-authors:**",
-            len(coauthor_data)
-        )
+        st.write("**Number of Co-authors:**", len(coauthor_data))
 
 # ==========================================
-# FOOTER
+# FOOTER - ONLY ONCE
 # ==========================================
 
-st.markdown("""
+footer_html = """
 <div class="footer">
-
     <h3>✦ LIFE SUTRA</h3>
-
-    <p>
-        Empowering Research | Inspiring Innovation
-    </p>
-
-    <p>
-        © 2026 Life Sutra. All Rights Reserved.
-    </p>
-
+    <p>Empowering Research | Inspiring Innovation</p>
+    <p>© 2026 Life Sutra. All Rights Reserved.</p>
 </div>
-""", unsafe_allow_html=True)
+"""
+
+st.markdown(footer_html, unsafe_allow_html=True)
