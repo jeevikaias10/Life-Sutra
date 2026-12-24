@@ -1,6 +1,6 @@
 
 import streamlit as st
-from datetime import datetime
+import re
 
 # ==========================================
 # PAGE CONFIGURATION
@@ -9,22 +9,21 @@ from datetime import datetime
 st.set_page_config(
     page_title="Life Sutra | Research Submission",
     page_icon="📚",
-    layout="wide",
-    initial_sidebar_state="collapsed"
+    layout="wide"
 )
 
 # ==========================================
 # SESSION STATE
 # ==========================================
 
-if "coauthors" not in st.session_state:
-    st.session_state.coauthors = 1
+if "coauthor_ids" not in st.session_state:
+    st.session_state.coauthor_ids = [0]
 
-if "submission_success" not in st.session_state:
-    st.session_state.submission_success = False
+if "next_coauthor_id" not in st.session_state:
+    st.session_state.next_coauthor_id = 1
 
 # ==========================================
-# CUSTOM CSS - MODERN PURPLE & WHITE
+# MODERN PURPLE & WHITE DESIGN
 # ==========================================
 
 st.markdown("""
@@ -34,73 +33,91 @@ st.markdown("""
 .stApp {
     background: linear-gradient(
         135deg,
-        #F8F5FF 0%,
-        #F0E9FF 45%,
+        #FAF8FF 0%,
+        #F1EAFE 45%,
         #FFFFFF 100%
     );
+    color: #302044;
 }
 
-/* Main Layout */
+/* Main Content */
 .block-container {
+    max-width: 1250px;
     padding-top: 2rem;
     padding-bottom: 3rem;
-    max-width: 1200px;
 }
 
 /* Header */
-.hero {
+.main-header {
     background: linear-gradient(
         120deg,
-        #281344,
-        #58308B,
-        #8754C7
+        #24113F 0%,
+        #563087 55%,
+        #9561D5 100%
     );
-    padding: 38px;
+    padding: 42px 30px;
     border-radius: 24px;
+    text-align: center;
     color: white;
-    margin-bottom: 30px;
-    box-shadow: 0 12px 30px rgba(65, 35, 105, 0.22);
+    margin-bottom: 25px;
+    box-shadow: 0 12px 35px rgba(75, 35, 120, 0.22);
 }
 
-.hero h1 {
-    color: white !important;
-    font-size: 40px !important;
+.main-header h1 {
+    color: #FFFFFF !important;
+    font-size: 42px !important;
     font-weight: 850 !important;
+    letter-spacing: 2px;
     margin-bottom: 8px;
 }
 
-.hero p {
-    color: #E9DCFF !important;
+.main-header p {
+    color: #EDE3FF !important;
     font-size: 16px;
 }
 
-/* Section Cards */
-.section-card {
-    background: white;
-    padding: 24px;
-    border-radius: 20px;
-    border: 1px solid #E4D7F7;
-    box-shadow: 0 7px 24px rgba(81, 39, 131, 0.08);
-    margin-bottom: 18px;
+/* Welcome Message */
+.welcome-text {
+    background: rgba(255,255,255,0.85);
+    padding: 18px 22px;
+    border-radius: 15px;
+    border: 1px solid #E6D9F7;
+    color: #58358A;
+    margin-bottom: 25px;
+    font-size: 15px;
 }
 
-/* Headings */
-h1, h2, h3 {
-    color: #45216F !important;
+/* Section Titles */
+.section-title {
+    background: linear-gradient(
+        100deg,
+        #E9DDFB,
+        #F5F0FF
+    );
+    color: #43216F;
+    padding: 16px 20px;
+    border-left: 6px solid #7541C8;
+    border-radius: 12px;
+    font-size: 21px;
+    font-weight: 750;
+    margin-top: 28px;
+    margin-bottom: 18px;
+    box-shadow: 0 4px 12px rgba(91, 52, 145, 0.06);
+}
+
+/* Subheadings */
+h2, h3 {
+    color: #58308B !important;
     font-weight: 750 !important;
 }
 
-.section-heading {
-    color: #58308B;
-    font-size: 23px;
-    font-weight: 750;
-    margin-bottom: 5px;
-}
-
-.section-subtitle {
-    color: #89779F;
-    font-size: 13px;
-    margin-bottom: 20px;
+/* Main Author and Co-author Cards */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #FFFFFF;
+    border: 1px solid #E5D8F5;
+    border-radius: 17px;
+    box-shadow: 0 5px 20px rgba(81, 39, 131, 0.07);
+    padding: 10px;
 }
 
 /* Input Fields */
@@ -108,9 +125,9 @@ h1, h2, h3 {
 .stTextArea textarea,
 .stNumberInput input {
     background: #FBF9FF !important;
+    color: #35204F !important;
     border: 1px solid #DCCBF2 !important;
     border-radius: 11px !important;
-    color: #35204F !important;
     min-height: 43px;
 }
 
@@ -125,25 +142,23 @@ h1, h2, h3 {
 .stTextInput label,
 .stTextArea label,
 .stSelectbox label,
-.stRadio label,
-.stFileUploader label,
-.stDateInput label {
+.stFileUploader label {
     color: #58358A !important;
     font-weight: 650 !important;
 }
 
-/* Select Boxes */
+/* Select Box */
 .stSelectbox div[data-baseweb="select"] {
     background: #FBF9FF !important;
     border-radius: 11px !important;
 }
 
-/* Upload Section */
+/* File Upload */
 [data-testid="stFileUploader"] {
     background: #F9F5FF;
     border: 1.5px dashed #A987D6;
     border-radius: 16px;
-    padding: 15px;
+    padding: 16px;
 }
 
 /* Buttons */
@@ -157,10 +172,11 @@ h1, h2, h3 {
     border: none !important;
     border-radius: 12px !important;
     font-weight: 700 !important;
-    min-height: 43px;
+    min-height: 45px;
     transition: all 0.3s ease;
 }
 
+/* Button Hover */
 .stButton button:hover {
     background: linear-gradient(
         110deg,
@@ -176,13 +192,20 @@ div.st-key-submit_paper button {
     background: linear-gradient(
         110deg,
         #49217A,
-        #9554DF
+        #9654DF
     ) !important;
     color: white !important;
-    min-height: 55px;
-    font-size: 17px !important;
+    border: none !important;
     border-radius: 14px !important;
-    width: 100%;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    min-height: 55px;
+    box-shadow: 0 7px 20px rgba(117, 65, 200, 0.25);
+}
+
+/* Checkbox */
+.stCheckbox label {
+    color: #58358A !important;
 }
 
 /* Divider */
@@ -192,9 +215,20 @@ hr {
 
 /* Footer */
 .footer {
+    background: #281344;
+    padding: 28px;
+    border-radius: 18px;
     text-align: center;
-    color: #806B99;
-    padding: 25px;
+    color: #E9DDF2;
+    margin-top: 30px;
+}
+
+.footer h3 {
+    color: #FFFFFF !important;
+}
+
+.footer p {
+    color: #DCCBF2 !important;
     font-size: 13px;
 }
 
@@ -206,387 +240,453 @@ hr {
 # ==========================================
 
 st.markdown("""
-<div class="hero">
+<div class="main-header">
 
-    <h1>✦ Life Sutra</h1>
+    <h1>✦ LIFE SUTRA</h1>
+
+    <p>Research Paper Submission Portal</p>
 
     <p>
-        Empowering Research. Inspiring Innovation.
-        Creating Knowledge for a Better Future.
+        Share Knowledge • Inspire Research • Create Impact
     </p>
-
-    <div style="
-        background:rgba(255,255,255,0.13);
-        padding:12px 18px;
-        border-radius:12px;
-        display:inline-block;
-        margin-top:12px;
-    ">
-        <b>Research Paper Submission Portal</b>
-    </div>
 
 </div>
 """, unsafe_allow_html=True)
 
 st.markdown("""
-<h2 style="text-align:center;">
-Submit Your Research Paper
-</h2>
-<p style="text-align:center;color:#89779F;">
-Complete the information below to submit your manuscript.
-</p>
+<div class="welcome-text">
+    Welcome to <b>Life Sutra</b>.
+    Submit your research paper using the form below.
+    Let your research create meaningful impact.
+</div>
 """, unsafe_allow_html=True)
-
-st.markdown("---")
 
 # ==========================================
 # 1. RESEARCH DETAILS
 # ==========================================
 
-st.markdown("""
-<div class="section-card">
-<div class="section-heading">📚 1. Research Details</div>
-<div class="section-subtitle">
-Provide the basic information about your research paper.
-</div>
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    '<div class="section-title">📚 1. Research Details</div>',
+    unsafe_allow_html=True
+)
 
 research_title = st.text_input(
     "Research Paper Title *",
+    key="research_title",
     placeholder="Enter your research paper title"
 )
 
-col1, col2 = st.columns(2)
-
-with col1:
-    research_category = st.selectbox(
-        "Research Category / Subject Area *",
-        [
-            "Select Category",
-            "Engineering and Technology",
-            "Computer Science",
-            "Artificial Intelligence",
-            "Management",
-            "Science",
-            "Healthcare",
-            "Education",
-            "Social Sciences",
-            "Environmental Studies",
-            "Other"
-        ]
-    )
-
-with col2:
-    research_type = st.selectbox(
-        "Research Type *",
-        [
-            "Select Research Type",
-            "Original Research",
-            "Review Paper",
-            "Case Study",
-            "Survey Paper",
-            "Short Communication",
-            "Methodological Research"
-        ]
-    )
+research_category = st.text_input(
+    "Research Category / Subject Area *",
+    key="research_category",
+    placeholder="Example: Computer Science, Healthcare, Engineering"
+)
 
 abstract = st.text_area(
     "Abstract *",
-    placeholder="Enter your research abstract...",
-    height=160
+    height=150,
+    key="abstract",
+    placeholder="Enter your research abstract..."
 )
 
 keywords = st.text_input(
-    "Keywords *",
-    placeholder="Enter 3–8 keywords separated by commas"
+    "Keywords (3–8, separated by commas) *",
+    key="keywords",
+    placeholder="Example: AI, Machine Learning, Healthcare"
+)
+
+research_type = st.selectbox(
+    "Research Type *",
+    [
+        "Select Research Type",
+        "Original Research",
+        "Review Paper",
+        "Case Study",
+        "Conceptual Paper",
+        "Other"
+    ]
+)
+
+methodology = st.text_area(
+    "Research Methodology *",
+    height=110,
+    key="methodology",
+    placeholder="Describe your research methodology..."
+)
+
+iks_domain = st.text_input(
+    "Relevant Indian Knowledge System (IKS) Domain *",
+    key="iks_domain",
+    placeholder="Enter relevant IKS domain"
 )
 
 # ==========================================
-# 2. MAIN AUTHOR DETAILS
+# 2. MAIN AUTHOR INFORMATION
 # ==========================================
 
-st.markdown("---")
-
-st.markdown("""
-<div class="section-card">
-<div class="section-heading">👤 2. Main Author Information</div>
-<div class="section-subtitle">
-Enter the details of the primary research author.
-</div>
-</div>
-""", unsafe_allow_html=True)
-
-col1, col2 = st.columns(2)
-
-with col1:
-    author_name = st.text_input(
-        "Author Full Name *",
-        placeholder="Enter full name"
-    )
-
-    author_email = st.text_input(
-        "Author Email Address *",
-        placeholder="example@email.com"
-    )
-
-    author_phone = st.text_input(
-        "Contact Number",
-        placeholder="Enter contact number"
-    )
-
-with col2:
-    author_institution = st.text_input(
-        "Institution / Organization *",
-        placeholder="College or University"
-    )
-
-    author_department = st.text_input(
-        "Department",
-        placeholder="Enter department"
-    )
-
-    author_designation = st.text_input(
-        "Designation",
-        placeholder="Professor / Student / Research Scholar"
-    )
-
-author_address = st.text_area(
-    "Institution Address",
-    placeholder="Enter complete institutional address",
-    height=80
+st.markdown(
+    '<div class="section-title">👤 2. Author Information</div>',
+    unsafe_allow_html=True
 )
 
+st.markdown("### Main Author Details")
+
+with st.container(border=True):
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        author_name = st.text_input(
+            "Full Name *",
+            key="author_name",
+            placeholder="Enter full name"
+        )
+
+        author_email = st.text_input(
+            "Email Address *",
+            key="author_email",
+            placeholder="Enter email address"
+        )
+
+        author_institution = st.text_input(
+            "Institution / Organization *",
+            key="author_institution",
+            placeholder="Enter institution name"
+        )
+
+    with col2:
+        author_department = st.text_input(
+            "Department *",
+            key="author_department",
+            placeholder="Enter department"
+        )
+
+        author_country = st.text_input(
+            "Country *",
+            value="India",
+            key="author_country"
+        )
+
+        author_orcid = st.text_input(
+            "ORCID ID (Optional)",
+            key="author_orcid",
+            placeholder="Enter ORCID ID"
+        )
+
 # ==========================================
-# 3. CO-AUTHOR DETAILS
+# 3. CO-AUTHOR INFORMATION
 # ==========================================
 
-st.markdown("---")
+st.markdown(
+    '<div class="section-title">👥 3. Co-Author Information</div>',
+    unsafe_allow_html=True
+)
 
-st.markdown("""
-<div class="section-card">
-<div class="section-heading">👥 3. Co-Author Information</div>
-<div class="section-subtitle">
-Add details of all additional research contributors.
-</div>
-</div>
-""", unsafe_allow_html=True)
+st.caption(
+    "Add multiple co-authors. Each co-author has the same details as the main author."
+)
 
-if st.button("＋ Add Co-Author", key="add_coauthor"):
-    st.session_state.coauthors += 1
+# ADD CO-AUTHOR
 
-if st.session_state.coauthors > 0:
+if st.button("＋ Add Co-author", key="add_coauthor"):
 
-    for i in range(st.session_state.coauthors):
+    new_id = st.session_state.next_coauthor_id
 
-        st.markdown(f"**Co-Author {i + 1}**")
+    st.session_state.coauthor_ids.append(new_id)
+
+    st.session_state.next_coauthor_id += 1
+
+    st.rerun()
+
+coauthor_data = []
+
+# DISPLAY CO-AUTHORS
+
+for i, coauthor_id in enumerate(
+    st.session_state.coauthor_ids
+):
+
+    with st.container(border=True):
+
+        st.markdown(f"### Co-author {i + 1}")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.text_input(
-                f"Full Name - Co-Author {i + 1}",
-                key=f"co_name_{i}",
+
+            c_name = st.text_input(
+                "Full Name *",
+                key=f"co_name_{coauthor_id}",
                 placeholder="Enter full name"
             )
 
-            st.text_input(
-                f"Email - Co-Author {i + 1}",
-                key=f"co_email_{i}",
+            c_email = st.text_input(
+                "Email Address *",
+                key=f"co_email_{coauthor_id}",
                 placeholder="Enter email address"
             )
 
-        with col2:
-            st.text_input(
-                f"Institution - Co-Author {i + 1}",
-                key=f"co_institution_{i}",
+            c_institution = st.text_input(
+                "Institution / Organization *",
+                key=f"co_institution_{coauthor_id}",
                 placeholder="Enter institution"
             )
 
-            st.text_input(
-                f"Department - Co-Author {i + 1}",
-                key=f"co_department_{i}",
+        with col2:
+
+            c_department = st.text_input(
+                "Department *",
+                key=f"co_department_{coauthor_id}",
                 placeholder="Enter department"
             )
 
+            c_country = st.text_input(
+                "Country *",
+                value="India",
+                key=f"co_country_{coauthor_id}"
+            )
+
+            c_orcid = st.text_input(
+                "ORCID ID (Optional)",
+                key=f"co_orcid_{coauthor_id}",
+                placeholder="Enter ORCID ID"
+            )
+
+        coauthor_data.append({
+            "name": c_name,
+            "email": c_email,
+            "institution": c_institution,
+            "department": c_department,
+            "country": c_country,
+            "orcid": c_orcid
+        })
+
+        # DELETE SPECIFIC CO-AUTHOR
+
         if st.button(
-            f"✕ Delete Co-Author {i + 1}",
-            key=f"delete_coauthor_{i}"
+            f"🗑 Delete Co-author {i + 1}",
+            key=f"delete_co_{coauthor_id}"
         ):
-            for key in [
-                f"co_name_{i}",
-                f"co_email_{i}",
-                f"co_institution_{i}",
-                f"co_department_{i}"
-            ]:
-                st.session_state.pop(key, None)
 
-            st.session_state.coauthors -= 1
+            st.session_state.coauthor_ids.remove(
+                coauthor_id
+            )
+
             st.rerun()
-
-        st.markdown("---")
 
 # ==========================================
 # 4. MANUSCRIPT UPLOAD
 # ==========================================
 
-st.markdown("""
-<div class="section-card">
-<div class="section-heading">📄 4. Manuscript Upload</div>
-<div class="section-subtitle">
-Upload your original research manuscript.
-</div>
-</div>
-""", unsafe_allow_html=True)
-
-manuscript = st.file_uploader(
-    "Upload Research Manuscript *",
-    type=["pdf", "docx"],
-    help="Accepted formats: PDF and DOCX"
+st.markdown(
+    '<div class="section-title">📄 4. Manuscript Upload</div>',
+    unsafe_allow_html=True
 )
 
-st.caption("Maximum file size: 200 MB (subject to Streamlit configuration).")
+st.markdown("### Upload Your Research Paper")
+
+research_paper = st.file_uploader(
+    "Research Paper Upload (PDF/DOCX) *",
+    type=["pdf", "docx"],
+    key="research_paper"
+)
+
+st.caption("Accepted formats: PDF and DOCX. Maximum intended file size: 200 MB, subject to Streamlit configuration.")
+
+st.markdown("### Supplementary Materials")
 
 supplementary_files = st.file_uploader(
-    "Supplementary Files (Optional)",
-    type=["pdf", "docx", "xlsx", "csv", "png", "jpg"],
-    accept_multiple_files=True
+    "Figures / Tables / Supplementary Files",
+    accept_multiple_files=True,
+    key="supplementary_files"
 )
-
-# ==========================================
-# 5. REFERENCES
-# ==========================================
-
-st.markdown("---")
-
-st.markdown("""
-<div class="section-card">
-<div class="section-heading">📖 5. References</div>
-<div class="section-subtitle">
-Provide the references used in your research paper.
-</div>
-</div>
-""", unsafe_allow_html=True)
 
 references = st.text_area(
-    "Research References",
-    placeholder="Enter your references here...",
-    height=130
+    "References and Bibliography *",
+    height=130,
+    key="references",
+    placeholder="Enter references and bibliography..."
 )
 
 # ==========================================
-# 6. DECLARATION
+# 5. SUBMISSION
 # ==========================================
 
 st.markdown("---")
 
 st.markdown("""
-<div class="section-card">
-<div class="section-heading">✓ 6. Declaration</div>
-<div class="section-subtitle">
-Confirm the originality and accuracy of your submission.
-</div>
-</div>
-""", unsafe_allow_html=True)
-
-declaration = st.checkbox(
-    "I confirm that this research paper is my original work "
-    "and that all information provided is accurate."
-)
-
-# ==========================================
-# 7. SUBMISSION
-# ==========================================
-
-st.markdown("---")
-
-st.markdown("""
-<h2 style="text-align:center;color:#58308B;">
-Ready to Submit Your Research?
+<h2 style="text-align:center;">
+    Ready to Submit Your Research?
 </h2>
+
 <p style="text-align:center;color:#89779F;">
-Review your details before submitting your manuscript.
+    Review your details before submitting your manuscript.
 </p>
 """, unsafe_allow_html=True)
 
 if st.button(
-    "✦  SUBMIT RESEARCH PAPER",
+    "✦ Submit Research Paper",
     key="submit_paper",
     use_container_width=True
 ):
 
     errors = []
 
-    if not research_title.strip():
-        errors.append("Research paper title is required.")
+    # REQUIRED FIELDS
 
-    if research_category == "Select Category":
-        errors.append("Please select a research category.")
+    required_fields = {
+        "Research Paper Title": research_title,
+        "Research Category": research_category,
+        "Abstract": abstract,
+        "Research Methodology": methodology,
+        "IKS Domain": iks_domain,
+        "Author Name": author_name,
+        "Author Email": author_email,
+        "Institution": author_institution,
+        "Department": author_department,
+        "Country": author_country,
+        "References and Bibliography": references
+    }
+
+    for field, value in required_fields.items():
+
+        if not value.strip():
+
+            errors.append(
+                f"{field} is required."
+            )
+
+    # RESEARCH TYPE VALIDATION
 
     if research_type == "Select Research Type":
-        errors.append("Please select a research type.")
 
-    if not abstract.strip():
-        errors.append("Abstract is required.")
+        errors.append(
+            "Please select a Research Type."
+        )
+
+    # KEYWORDS VALIDATION
 
     keyword_list = [
-        k.strip() for k in keywords.split(",") if k.strip()
+        k.strip()
+        for k in keywords.split(",")
+        if k.strip()
     ]
 
     if not 3 <= len(keyword_list) <= 8:
-        errors.append("Please enter between 3 and 8 keywords.")
 
-    if not author_name.strip():
-        errors.append("Main author name is required.")
+        errors.append(
+            "Please enter 3 to 8 keywords."
+        )
 
-    if not author_email.strip() or "@" not in author_email:
-        errors.append("Please enter a valid author email.")
+    # MAIN AUTHOR EMAIL VALIDATION
 
-    if not author_institution.strip():
-        errors.append("Author institution is required.")
+    email_pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
-    if manuscript is None:
-        errors.append("Please upload your research manuscript.")
+    if author_email.strip() and not re.match(
+        email_pattern,
+        author_email.strip()
+    ):
 
-    if not declaration:
-        errors.append("Please accept the declaration.")
+        errors.append(
+            "Please enter a valid Author Email Address."
+        )
+
+    # MANUSCRIPT VALIDATION
+
+    if not research_paper:
+
+        errors.append(
+            "Please upload your Research Paper."
+        )
+
+    if research_paper and research_paper.size > 200 * 1024 * 1024:
+
+        errors.append(
+            "Research Paper must be smaller than 200 MB."
+        )
+
+    # CO-AUTHOR VALIDATION
+
+    for i, coauthor in enumerate(coauthor_data):
+
+        values = [
+            coauthor["name"],
+            coauthor["email"],
+            coauthor["institution"],
+            coauthor["department"],
+            coauthor["country"]
+        ]
+
+        if any(not v.strip() for v in values):
+
+            errors.append(
+                f"Please complete all required fields for Co-author {i + 1}."
+            )
+
+        elif not re.match(
+            email_pattern,
+            coauthor["email"].strip()
+        ):
+
+            errors.append(
+                f"Enter a valid email for Co-author {i + 1}."
+            )
+
+    # DISPLAY VALIDATION RESULTS
 
     if errors:
-        st.error("Please correct the following details:")
+
+        st.error(
+            "Please correct the following details:"
+        )
+
         for error in errors:
-            st.write("• " + error)
+
+            st.warning(error)
 
     else:
 
-        st.success("Your submission details have passed validation!")
+        st.success(
+            "Your research submission form has passed validation!"
+        )
 
         st.info(
-            "Your form is ready. Permanent submission storage "
-            "and database integration are not connected yet."
+            "Your form is ready. Permanent paper storage and "
+            "submission database integration will be configured "
+            "in the next stage."
         )
 
         st.markdown("### Submission Preview")
 
         st.write("**Paper Title:**", research_title)
+
         st.write("**Research Category:**", research_category)
+
         st.write("**Research Type:**", research_type)
+
         st.write("**Main Author:**", author_name)
+
         st.write("**Author Email:**", author_email)
+
         st.write("**Institution:**", author_institution)
-        st.write("**Manuscript:**", manuscript.name)
-        st.write("**Submitted for validation:**",
-                 datetime.now().strftime("%d-%m-%Y %H:%M"))
+
+        st.write("**Keywords:**", ", ".join(keyword_list))
+
+        st.write("**Manuscript:**", research_paper.name)
+
+        st.write(
+            "**Number of Co-authors:**",
+            len(coauthor_data)
+        )
 
 # ==========================================
 # FOOTER
 # ==========================================
 
-st.markdown("---")
-
 st.markdown("""
 <div class="footer">
 
-    <h3 style="color:#58308B;">✦ Life Sutra</h3>
+    <h3>✦ LIFE SUTRA</h3>
 
     <p>
         Empowering Research | Inspiring Innovation
