@@ -23,195 +23,228 @@ if "next_coauthor_id" not in st.session_state:
     st.session_state.next_coauthor_id = 1
 
 # ==========================================
-# MODERN PURPLE & WHITE DESIGN
+# DUSTY BLUE + SOFT PEACH DESIGN
 # ==========================================
 
 st.markdown("""
 <style>
 
+/* Main Background */
 .stApp {
     background: linear-gradient(
         135deg,
-        #FAF8FF 0%,
-        #F1EAFE 45%,
-        #FFFFFF 100%
+        #F5F8FA 0%,
+        #EAF2F7 55%,
+        #FFF9F5 100%
     );
-    color: #302044;
+    color: #38566D;
 }
 
+/* Main Content */
 .block-container {
-    max-width: 1250px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    max-width: 1200px;
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
 }
 
+/* Compact Header */
 .main-header {
     background: linear-gradient(
         120deg,
-        #24113F 0%,
-        #563087 55%,
-        #9561D5 100%
+        #EAF2F7,
+        #FCEFE9
     );
-    padding: 42px 30px;
-    border-radius: 24px;
+    padding: 24px 20px;
+    border-radius: 18px;
     text-align: center;
-    color: white;
-    margin-bottom: 25px;
-    box-shadow: 0 12px 35px rgba(75, 35, 120, 0.22);
+    color: #38566D;
+    margin-bottom: 18px;
+    box-shadow: 0 5px 18px rgba(56, 86, 109, 0.08);
+    border: 1px solid #DCE8EF;
 }
 
 .main-header h1 {
-    color: #FFFFFF !important;
-    font-size: 42px !important;
-    font-weight: 850 !important;
-    letter-spacing: 2px;
-    margin-bottom: 8px;
+    color: #38566D !important;
+    font-size: 34px !important;
+    font-weight: 800 !important;
+    letter-spacing: 3px;
+    margin-bottom: 5px;
+}
+
+.main-header h2 {
+    font-size: 19px !important;
+    color: #B77F6B !important;
+    font-weight: 600 !important;
+    margin-top: 5px;
+    margin-bottom: 5px;
 }
 
 .main-header p {
-    color: #EDE3FF !important;
-    font-size: 16px;
+    color: #536D7D !important;
+    font-size: 13px;
+    margin: 5px 0;
 }
 
+/* Welcome Message */
 .welcome-text {
-    background: rgba(255,255,255,0.85);
-    padding: 18px 22px;
-    border-radius: 15px;
-    border: 1px solid #E6D9F7;
-    color: #58358A;
-    margin-bottom: 25px;
-    font-size: 15px;
+    background: #FFFFFF;
+    padding: 15px 20px;
+    border-radius: 13px;
+    border: 1px solid #DCE8EF;
+    color: #536D7D;
+    margin-bottom: 22px;
+    font-size: 14px;
+    box-shadow: 0 3px 12px rgba(56, 86, 109, 0.05);
 }
 
+/* Section Titles */
 .section-title {
     background: linear-gradient(
         100deg,
-        #E9DDFB,
-        #F5F0FF
+        #DFEBF2,
+        #FCEFE9
     );
-    color: #43216F;
-    padding: 16px 20px;
-    border-left: 6px solid #7541C8;
-    border-radius: 12px;
-    font-size: 21px;
+    color: #38566D;
+    padding: 13px 18px;
+    border-left: 5px solid #7794A9;
+    border-radius: 11px;
+    font-size: 19px;
     font-weight: 750;
-    margin-top: 28px;
-    margin-bottom: 18px;
-    box-shadow: 0 4px 12px rgba(91, 52, 145, 0.06);
+    margin-top: 25px;
+    margin-bottom: 16px;
 }
 
+/* Subheadings */
 h2, h3 {
-    color: #58308B !important;
-    font-weight: 750 !important;
+    color: #38566D !important;
+    font-weight: 700 !important;
 }
 
+/* Author Cards */
 [data-testid="stVerticalBlockBorderWrapper"] {
     background: #FFFFFF;
-    border: 1px solid #E5D8F5;
-    border-radius: 17px;
-    box-shadow: 0 5px 20px rgba(81, 39, 131, 0.07);
+    border: 1px solid #DCE8EF;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(56, 86, 109, 0.06);
     padding: 10px;
 }
 
+/* Input Fields */
 .stTextInput input,
 .stTextArea textarea,
 .stNumberInput input {
-    background: #FBF9FF !important;
-    color: #35204F !important;
-    border: 1px solid #DCCBF2 !important;
-    border-radius: 11px !important;
-    min-height: 43px;
+    background: #FFFFFF !important;
+    color: #38566D !important;
+    border: 1px solid #CFDDE6 !important;
+    border-radius: 10px !important;
+    min-height: 42px;
 }
 
+/* Input Focus */
 .stTextInput input:focus,
 .stTextArea textarea:focus {
-    border: 1px solid #8754C7 !important;
-    box-shadow: 0 0 0 3px #EDE2FF !important;
+    border: 1px solid #7794A9 !important;
+    box-shadow: 0 0 0 3px #EAF2F7 !important;
 }
 
+/* Labels */
 .stTextInput label,
 .stTextArea label,
 .stSelectbox label,
 .stFileUploader label {
-    color: #58358A !important;
+    color: #536D7D !important;
     font-weight: 650 !important;
 }
 
+/* Select Box */
 .stSelectbox div[data-baseweb="select"] {
-    background: #FBF9FF !important;
-    border-radius: 11px !important;
+    background: #FFFFFF !important;
+    border-radius: 10px !important;
 }
 
+/* File Upload */
 [data-testid="stFileUploader"] {
-    background: #F9F5FF;
-    border: 1.5px dashed #A987D6;
-    border-radius: 16px;
-    padding: 16px;
+    background: #F7FAFC;
+    border: 1.5px dashed #9DB4C4;
+    border-radius: 14px;
+    padding: 14px;
 }
 
+/* Buttons */
 .stButton button {
     background: linear-gradient(
         110deg,
-        #603399,
-        #9561D5
+        #7794A9,
+        #9BB5C5
+    ) !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 11px !important;
+    font-weight: 700 !important;
+    min-height: 43px;
+    transition: all 0.3s ease;
+}
+
+/* Button Hover */
+.stButton button:hover {
+    background: linear-gradient(
+        110deg,
+        #536F83,
+        #7794A9
+    ) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(56, 86, 109, 0.18);
+}
+
+/* Submit Button */
+div.st-key-submit_paper button {
+    background: linear-gradient(
+        110deg,
+        #7794A9,
+        #B77F6B
     ) !important;
     color: white !important;
     border: none !important;
     border-radius: 12px !important;
-    font-weight: 700 !important;
-    min-height: 45px;
-    transition: all 0.3s ease;
-}
-
-.stButton button:hover {
-    background: linear-gradient(
-        110deg,
-        #45216F,
-        #7541B5
-    ) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 7px 18px rgba(117, 65, 200, 0.25);
-}
-
-div.st-key-submit_paper button {
-    background: linear-gradient(
-        110deg,
-        #49217A,
-        #9654DF
-    ) !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 14px !important;
-    font-size: 17px !important;
+    font-size: 16px !important;
     font-weight: 800 !important;
-    min-height: 55px;
-    box-shadow: 0 7px 20px rgba(117, 65, 200, 0.25);
+    min-height: 50px;
+    box-shadow: 0 5px 15px rgba(56, 86, 109, 0.16);
 }
 
+/* Checkbox */
 .stCheckbox label {
-    color: #58358A !important;
+    color: #536D7D !important;
 }
 
+/* Divider */
 hr {
-    border-color: #E7DDF5;
+    border-color: #DCE8EF;
 }
 
+/* Footer */
 .footer {
-    background: #281344;
-    padding: 28px;
-    border-radius: 18px;
+    background: linear-gradient(
+        120deg,
+        #EAF2F7,
+        #FCEFE9
+    );
+    padding: 20px;
+    border-radius: 15px;
     text-align: center;
-    color: #E9DDF2;
-    margin-top: 30px;
+    color: #536D7D;
+    margin-top: 25px;
+    border: 1px solid #DCE8EF;
 }
 
 .footer h3 {
-    color: #FFFFFF !important;
+    color: #38566D !important;
+    font-size: 19px !important;
 }
 
 .footer p {
-    color: #DCCBF2 !important;
-    font-size: 13px;
+    color: #7794A9 !important;
+    font-size: 12px;
 }
 
 </style>
@@ -223,11 +256,33 @@ hr {
 
 st.markdown("""
 <div class="main-header">
-    <h1>✦ LIFE SUTRA</h1>
-    <p>Research Paper Submission Portal</p>
-    <p>Share Knowledge • Inspire Research • Create Impact</p>
+
+    <div style="
+        font-size:10px;
+        letter-spacing:3px;
+        color:#7794A9;
+        font-weight:700;">
+        ✦ RESEARCH • KNOWLEDGE • EXCELLENCE ✦
+    </div>
+
+    <h1>LIFE SUTRA</h1>
+
+    <h2>Where Ideas Create Change.</h2>
+
+    <p>Research Paper Submission & Evaluation Portal</p>
+
+    <p style="font-size:12px !important;">
+        📚 Knowledge &nbsp; ✦ &nbsp;
+        💡 Innovation &nbsp; ✦ &nbsp;
+        🌍 Impact
+    </p>
+
 </div>
 """, unsafe_allow_html=True)
+
+# ==========================================
+# WELCOME MESSAGE
+# ==========================================
 
 st.markdown("""
 <div class="welcome-text">
@@ -312,6 +367,7 @@ with st.container(border=True):
     col1, col2 = st.columns(2)
 
     with col1:
+
         author_name = st.text_input(
             "Full Name *",
             key="author_name",
@@ -331,6 +387,7 @@ with st.container(border=True):
         )
 
     with col2:
+
         author_department = st.text_input(
             "Department *",
             key="author_department",
@@ -486,7 +543,8 @@ st.markdown("""
 <h2 style="text-align:center;">
     Ready to Submit Your Research?
 </h2>
-<p style="text-align:center;color:#89779F;">
+
+<p style="text-align:center;color:#7794A9;">
     Review your details before submitting your manuscript.
 </p>
 """, unsafe_allow_html=True)
@@ -601,7 +659,7 @@ if st.button(
         st.write("**Number of Co-authors:**", len(coauthor_data))
 
 # ==========================================
-# FOOTER - ONLY ONCE
+# FOOTER
 # ==========================================
 
 footer_html = """
