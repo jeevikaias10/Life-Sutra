@@ -13,16 +13,14 @@ st.set_page_config(
 if "coauthors" not in st.session_state:
     st.session_state.coauthors = 1
 
-# ---------- DESIGN / CSS ----------
+# ---------- CSS DESIGN ----------
 st.markdown("""
 <style>
-
 .stApp {
     background: #F1F7FA;
     color: #263D4A;
 }
 
-/* Main Header */
 .main-header {
     background: linear-gradient(120deg, #245B78, #367F91);
     padding: 35px 20px;
@@ -68,7 +66,6 @@ st.markdown("""
     font-weight: 600;
 }
 
-/* Section headings */
 .section-heading {
     background: #E2EEF3;
     border-left: 5px solid #367F91;
@@ -81,7 +78,6 @@ st.markdown("""
     margin-bottom: 18px;
 }
 
-/* Field labels */
 .field-label {
     font-weight: 600;
     color: #294E63;
@@ -94,7 +90,6 @@ st.markdown("""
     font-weight: 900;
 }
 
-/* Input fields */
 .stTextInput input,
 .stTextArea textarea,
 .stSelectbox div[data-baseweb="select"] {
@@ -110,7 +105,6 @@ st.markdown("""
     box-shadow: 0 0 0 1px #367F91 !important;
 }
 
-/* Buttons */
 .stButton > button {
     background: #367F91;
     color: white;
@@ -126,8 +120,6 @@ st.markdown("""
     border: none;
 }
 
-/* Submit button */
-div[data-testid="stFormSubmitButton"] button,
 button[kind="primary"] {
     background: #D16F5E !important;
     color: white !important;
@@ -137,13 +129,11 @@ button[kind="primary"] {
     padding: 12px 28px !important;
 }
 
-div[data-testid="stFormSubmitButton"] button:hover,
 button[kind="primary"]:hover {
     background: #B95749 !important;
     color: white !important;
 }
 
-/* File uploader */
 div[data-testid="stFileUploader"] {
     background: #FFFFFF;
     border: 1px dashed #8BAFBD;
@@ -151,7 +141,6 @@ div[data-testid="stFileUploader"] {
     padding: 12px;
 }
 
-/* Footer */
 .footer {
     text-align: center;
     color: #66808D;
@@ -160,24 +149,15 @@ div[data-testid="stFileUploader"] {
     margin-top: 35px;
     border-top: 1px solid #D7E4E9;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
 
 # ---------- HELPER FUNCTIONS ----------
-def required_label(label):
-    return f"{label} <span class='required-star'>*</span>"
-
-
 def show_label(label, required=False):
-    if required:
-        label_html = required_label(label)
-    else:
-        label_html = label
-
+    star = '<span class="required-star">*</span>' if required else ''
     st.markdown(
-        f"<div class='field-label'>{label_html}</div>",
+        f'<div class="field-label">{label} {star}</div>',
         unsafe_allow_html=True
     )
 
@@ -215,23 +195,17 @@ def required_text_area(label, key, **kwargs):
 # ---------- HEADER ----------
 st.markdown("""
 <div class="main-header">
-
     <div class="header-top">
         ✦ RESEARCH • KNOWLEDGE • EXCELLENCE ✦
     </div>
-
     <h1>LIFE SUTRA</h1>
-
     <h2>Where Ideas Create Change.</h2>
-
     <p>Research Paper Submission & Evaluation Portal</p>
-
     <p class="header-tagline">
         📚 Knowledge &nbsp; ✦ &nbsp;
         💡 Innovation &nbsp; ✦ &nbsp;
         🌍 Impact
     </p>
-
 </div>
 """, unsafe_allow_html=True)
 
@@ -242,10 +216,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-paper_title = required_text_input(
-    "Research Paper Title",
-    "paper_title"
-)
+paper_title = required_text_input("Research Paper Title", "paper_title")
 
 research_category = required_text_input(
     "Research Category / Subject Area",
@@ -265,7 +236,6 @@ keywords = required_text_input(
 )
 
 show_label("Research Type", required=True)
-
 research_type = st.selectbox(
     "Research Type",
     [
@@ -300,33 +270,20 @@ st.markdown(
 col1, col2 = st.columns(2)
 
 with col1:
-    author_name = required_text_input(
-        "Full Name",
-        "author_name"
-    )
-
-    author_email = required_text_input(
-        "Email Address",
-        "author_email"
-    )
-
+    author_name = required_text_input("Full Name", "author_name")
+    author_email = required_text_input("Email Address", "author_email")
     author_institution = required_text_input(
         "Institution / Organization",
         "author_institution"
     )
 
 with col2:
-    author_department = required_text_input(
-        "Department",
-        "author_department"
-    )
-
+    author_department = required_text_input("Department", "author_department")
     author_country = required_text_input(
         "Country",
         "author_country",
         value="India"
     )
-
     author_orcid = optional_text_input(
         "ORCID ID (Optional)",
         "author_orcid"
@@ -339,13 +296,26 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-st.caption("Add the details of your co-authors. All fields except ORCID ID are required.")
+st.caption(
+    "Add the details of your co-authors. "
+    "All fields except ORCID ID are required."
+)
 
-if st.button("➕ Add Co-author"):
-    if st.session_state.coauthors < 10:
-        st.session_state.coauthors += 1
-    else:
-        st.warning("Maximum 10 co-authors can be added.")
+button_col1, button_col2 = st.columns(2)
+
+with button_col1:
+    if st.button("➕ Add Co-author"):
+        if st.session_state.coauthors < 10:
+            st.session_state.coauthors += 1
+            st.rerun()
+        else:
+            st.warning("Maximum 10 co-authors can be added.")
+
+with button_col2:
+    if st.button("➖ Remove Last Co-author"):
+        if st.session_state.coauthors > 0:
+            st.session_state.coauthors -= 1
+            st.rerun()
 
 coauthor_data = []
 
@@ -360,12 +330,10 @@ for i in range(st.session_state.coauthors):
             "Full Name",
             f"co_name_{i}"
         )
-
         c_email = required_text_input(
             "Email Address",
             f"co_email_{i}"
         )
-
         c_institution = required_text_input(
             "Institution / Organization",
             f"co_institution_{i}"
@@ -376,13 +344,11 @@ for i in range(st.session_state.coauthors):
             "Department",
             f"co_department_{i}"
         )
-
         c_country = required_text_input(
             "Country",
             f"co_country_{i}",
             value="India"
         )
-
         c_orcid = optional_text_input(
             "ORCID ID (Optional)",
             f"co_orcid_{i}"
@@ -400,11 +366,6 @@ for i in range(st.session_state.coauthors):
     if i < st.session_state.coauthors - 1:
         st.divider()
 
-if st.session_state.coauthors > 0:
-    if st.button("➖ Remove Last Co-author"):
-        st.session_state.coauthors -= 1
-        st.rerun()
-
 
 # ---------- MANUSCRIPT UPLOAD ----------
 st.markdown(
@@ -418,7 +379,7 @@ research_paper = st.file_uploader(
     "Research Paper Upload",
     type=["pdf", "docx"],
     label_visibility="collapsed",
-    help="Upload your research paper in PDF or DOCX format. Maximum size: 200 MB."
+    help="Upload PDF or DOCX. Maximum size: 200 MB."
 )
 
 show_label("Supplementary Files (Optional)")
@@ -447,11 +408,15 @@ st.write(
     "Please review all the information before submitting your research paper."
 )
 
-if st.button("🚀 Submit Paper", type="primary", use_container_width=True):
+if st.button(
+    "🚀 Submit Paper",
+    type="primary",
+    use_container_width=True
+):
 
     errors = []
 
-    # Research details validation
+    # Research validation
     if not paper_title.strip():
         errors.append("Research Paper Title is required.")
 
@@ -523,17 +488,15 @@ if st.button("🚀 Submit Paper", type="primary", use_container_width=True):
     # File validation
     if research_paper is None:
         errors.append("Please upload your Research Paper.")
-
     elif research_paper.size > 200 * 1024 * 1024:
         errors.append("Research Paper must not exceed 200 MB.")
 
     if not references.strip():
         errors.append("References and Bibliography are required.")
 
-    # Display errors or success
+    # Result
     if errors:
         st.error("Please correct the following details:")
-
         for error in errors:
             st.write(f"❌ {error}")
 
@@ -559,15 +522,12 @@ if st.button("🚀 Submit Paper", type="primary", use_container_width=True):
 
         for i, coauthor in enumerate(coauthor_data):
             st.write(
-                f"**Co-author {i + 1}:** {coauthor['name']} "
-                f"({coauthor['email']})"
+                f"**Co-author {i + 1}:** "
+                f"{coauthor['name']} ({coauthor['email']})"
             )
 
         if supplementary_files:
-            st.write(
-                "**Supplementary Files:**",
-                len(supplementary_files)
-            )
+            st.write("**Supplementary Files:**", len(supplementary_files))
 
 
 # ---------- FOOTER ----------
