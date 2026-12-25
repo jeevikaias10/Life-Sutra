@@ -1,3 +1,4 @@
+
 import traceback
 import streamlit as st
 import re
@@ -5,7 +6,6 @@ import uuid
 import boto3
 import os
 import psycopg
-
 
 from datetime import datetime, timezone
 from botocore.config import Config
@@ -876,13 +876,9 @@ if st.button(
                 "Please try again later or contact the administrator."
             )
 
-            st.caption(
-                "If the error continues, contact the administrator "
-                "with the approximate submission time."
-            )
-
-            # Detailed error is kept in server logs, not shown to users.
-            print("Submission error:", str(e))
+            # Print detailed error in Streamlit Cloud Logs
+            print("SUBMISSION ERROR:", repr(e))
+            traceback.print_exc()
 
 
 # ---------- FOOTER ----------
