@@ -309,8 +309,7 @@ def required_text_area(label, key, **kwargs):
 
 
 # ---------- HEADER ----------
-# हा header फक्त एकदाच ठेवायचा आहे.
-# HTML tags text म्हणून दिसणार नाहीत.
+
 
 st.markdown("""
 <div class="main-header">
