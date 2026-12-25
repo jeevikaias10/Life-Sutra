@@ -3,11 +3,10 @@ import streamlit as st
 import re
 import uuid
 import boto3
-import gspread
 import os
+import psycopg
 
 from datetime import datetime, timezone
-from google.oauth2.service_account import Credentials
 from botocore.config import Config
 
 
@@ -164,40 +163,12 @@ div[data-testid="stFileUploader"] {
 """, unsafe_allow_html=True)
 
 
-# ---------- GOOGLE SHEETS CONNECTION ----------
-def get_google_sheets():
+# ---------- DATABASE CONNECTION ----------
+def get_database_connection():
 
-    credentials_info = dict(st.secrets["gcp_service_account"])
+    database_url = st.secrets["DATABASE_URL"]
 
-    scopes = [
-        "https://www.googleapis.com/auth/spreadsheets",
-        "https://www.googleapis.com/auth/drive"
-    ]
-
-    credentials = Credentials.from_service_account_info(
-        credentials_info,
-        scopes=scopes
-    )
-
-    client = gspread.authorize(credentials)
-
-    spreadsheet = client.open_by_key(
-        st.secrets["spreadsheet_id"]
-    )
-
-    submissions_sheet = spreadsheet.worksheet(
-        "Research_Submissions"
-    )
-
-    authors_sheet = spreadsheet.worksheet(
-        "Authors"
-    )
-
-    files_sheet = spreadsheet.worksheet(
-        "Research_Files"
-    )
-
-    return submissions_sheet, authors_sheet, files_sheet
+    return psycopg.connect(database_url)
 
 
 # ---------- TIGRIS CONNECTION ----------
@@ -234,7 +205,7 @@ def upload_to_tigris(
         original_name
     )
 
-    file_id = str(uuid.uuid4())
+    file_id = uuid.uuid4()
 
     storage_path = (
         f"submissions/{submission_id}/"
@@ -256,9 +227,151 @@ def upload_to_tigris(
         "file_type": uploaded_file.type or "application/octet-stream",
         "file_size": len(file_bytes),
         "storage_path": storage_path,
-        "upload_date": datetime.now(timezone.utc).isoformat(),
         "file_category": category
     }
+
+
+# ---------- SAVE DATA IN NEON POSTGRESQL ----------
+def save_submission_to_database(
+    submission_id,
+    paper_title,
+    research_category,
+    abstract,
+    keywords,
+    research_type,
+    research_methodology,
+    iks_domain,
+    references,
+    author_name,
+    author_email,
+    author_institution,
+    author_department,
+    author_country,
+    author_orcid,
+    coauthor_data,
+    file_records
+):
+
+    with get_database_connection() as conn:
+
+        with conn.cursor() as cursor:
+
+            # Save research submission
+            cursor.execute(
+                """
+                INSERT INTO research_submissions (
+                    submission_id,
+                    paper_title,
+                    research_category,
+                    abstract,
+                    keywords,
+                    research_type,
+                    research_methodology,
+                    iks_domain,
+                    bibliography,
+                    status
+                )
+                VALUES (
+                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s
+                )
+                """,
+                (
+                    submission_id,
+                    paper_title,
+                    research_category,
+                    abstract,
+                    keywords,
+                    research_type,
+                    research_methodology,
+                    iks_domain,
+                    references,
+                    "Submitted"
+                )
+            )
+
+            # Save main author
+            cursor.execute(
+                """
+                INSERT INTO authors (
+                    submission_id,
+                    author_name,
+                    email,
+                    institution,
+                    department,
+                    country,
+                    orcid_id,
+                    author_role
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    submission_id,
+                    author_name,
+                    author_email,
+                    author_institution,
+                    author_department,
+                    author_country,
+                    author_orcid or None,
+                    "Main Author"
+                )
+            )
+
+            # Save co-authors
+            for coauthor in coauthor_data:
+
+                cursor.execute(
+                    """
+                    INSERT INTO authors (
+                        submission_id,
+                        author_name,
+                        email,
+                        institution,
+                        department,
+                        country,
+                        orcid_id,
+                        author_role
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        submission_id,
+                        coauthor["name"].strip(),
+                        coauthor["email"].strip(),
+                        coauthor["institution"].strip(),
+                        coauthor["department"].strip(),
+                        coauthor["country"].strip(),
+                        coauthor["orcid"].strip() or None,
+                        "Co-author"
+                    )
+                )
+
+            # Save file metadata
+            for file_record in file_records:
+
+                cursor.execute(
+                    """
+                    INSERT INTO research_files (
+                        file_id,
+                        submission_id,
+                        file_name,
+                        file_type,
+                        file_size,
+                        storage_path,
+                        file_category
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        file_record["file_id"],
+                        submission_id,
+                        file_record["file_name"],
+                        file_record["file_type"],
+                        file_record["file_size"],
+                        file_record["storage_path"],
+                        file_record["file_category"]
+                    )
+                )
 
 
 # ---------- HELPER FUNCTIONS ----------
@@ -663,32 +776,25 @@ if st.button(
 
         try:
 
-            submission_id = (
+            # UUID for PostgreSQL
+            submission_id = uuid.uuid4()
+
+            # User-facing submission reference
+            display_submission_id = (
                 "LS-"
                 + datetime.now(timezone.utc).strftime("%Y%m%d")
                 + "-"
-                + uuid.uuid4().hex[:8].upper()
+                + submission_id.hex[:8].upper()
             )
-
-            submission_date = datetime.now(
-                timezone.utc
-            ).isoformat()
 
             with st.spinner(
                 "Submitting your research paper. Please wait..."
             ):
 
-                # Connect to Google Sheets
-                (
-                    submissions_sheet,
-                    authors_sheet,
-                    files_sheet
-                ) = get_google_sheets()
-
                 # Connect to Tigris
                 tigris_client, bucket_name = get_tigris_client()
 
-                # Upload main manuscript
+                # Upload manuscript and supplementary files
                 file_records = []
 
                 main_file_record = upload_to_tigris(
@@ -701,7 +807,6 @@ if st.button(
 
                 file_records.append(main_file_record)
 
-                # Upload supplementary files
                 for supplementary_file in supplementary_files:
 
                     supplementary_record = upload_to_tigris(
@@ -714,8 +819,8 @@ if st.button(
 
                     file_records.append(supplementary_record)
 
-                # Save research details
-                submission_row = [
+                # Save all metadata in Neon PostgreSQL
+                save_submission_to_database(
                     submission_id,
                     paper_title.strip(),
                     research_category.strip(),
@@ -725,67 +830,14 @@ if st.button(
                     research_methodology.strip(),
                     iks_domain.strip(),
                     references.strip(),
-                    submission_date,
-                    "Submitted"
-                ]
-
-                submissions_sheet.append_row(
-                    submission_row,
-                    value_input_option="USER_ENTERED"
-                )
-
-                # Save main author
-                author_rows = [[
-                    str(uuid.uuid4()),
-                    submission_id,
                     author_name.strip(),
                     author_email.strip(),
                     author_institution.strip(),
                     author_department.strip(),
                     author_country.strip(),
                     author_orcid.strip(),
-                    "Main Author"
-                ]]
-
-                # Save co-authors
-                for coauthor in coauthor_data:
-
-                    author_rows.append([
-                        str(uuid.uuid4()),
-                        submission_id,
-                        coauthor["name"].strip(),
-                        coauthor["email"].strip(),
-                        coauthor["institution"].strip(),
-                        coauthor["department"].strip(),
-                        coauthor["country"].strip(),
-                        coauthor["orcid"].strip(),
-                        "Co-author"
-                    ])
-
-                authors_sheet.append_rows(
-                    author_rows,
-                    value_input_option="USER_ENTERED"
-                )
-
-                # Save file details
-                file_rows = []
-
-                for file_record in file_records:
-
-                    file_rows.append([
-                        file_record["file_id"],
-                        submission_id,
-                        file_record["file_name"],
-                        file_record["file_type"],
-                        file_record["file_size"],
-                        file_record["storage_path"],
-                        file_record["upload_date"],
-                        file_record["file_category"]
-                    ])
-
-                files_sheet.append_rows(
-                    file_rows,
-                    value_input_option="USER_ENTERED"
+                    coauthor_data,
+                    file_records
                 )
 
             # ---------- SUCCESS CONFIRMATION ----------
@@ -795,7 +847,7 @@ if st.button(
 
             st.markdown("### 📋 Submission Confirmation")
 
-            st.write("**Submission ID:**", submission_id)
+            st.write("**Submission ID:**", display_submission_id)
             st.write("**Research Paper Title:**", paper_title)
             st.write("**Research Category:**", research_category)
             st.write("**Research Type:**", research_type)
@@ -816,7 +868,7 @@ if st.button(
                 "Please save your Submission ID for future reference."
             )
 
-        except Exception:
+        except Exception as e:
 
             st.error(
                 "We could not complete your submission. "
@@ -827,6 +879,9 @@ if st.button(
                 "If the error continues, contact the administrator "
                 "with the approximate submission time."
             )
+
+            # Detailed error is kept in server logs, not shown to users.
+            print("Submission error:", str(e))
 
 
 # ---------- FOOTER ----------
