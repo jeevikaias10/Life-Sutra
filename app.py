@@ -309,20 +309,14 @@ def required_text_area(label, key, **kwargs):
 
 
 # ---------- HEADER ----------
-
-
 st.markdown("""
 <div class="main-header">
     <div class="header-top">
         ✦ RESEARCH • KNOWLEDGE • EXCELLENCE ✦
     </div>
-
     <h1>LIFE SUTRA</h1>
-
     <h2>Where Ideas Create Change.</h2>
-
     <p>Research Paper Submission & Evaluation Portal</p>
-
     <p class="header-tagline">
         📚 Knowledge &nbsp; ✦ &nbsp;
         💡 Innovation &nbsp; ✦ &nbsp;
@@ -667,22 +661,29 @@ if st.button(
 
     else:
 
-        submission_id = (
-            "LS-"
-            + datetime.now(timezone.utc).strftime("%Y%m%d")
-            + "-"
-            + uuid.uuid4().hex[:8].upper()
-        )
-
-        submission_date = datetime.now(
-            timezone.utc
-        ).isoformat()
-
         try:
+
+            submission_id = (
+                "LS-"
+                + datetime.now(timezone.utc).strftime("%Y%m%d")
+                + "-"
+                + uuid.uuid4().hex[:8].upper()
+            )
+
+            submission_date = datetime.now(
+                timezone.utc
+            ).isoformat()
 
             with st.spinner(
                 "Submitting your research paper. Please wait..."
             ):
+
+                # Connect to Google Sheets
+                (
+                    submissions_sheet,
+                    authors_sheet,
+                    files_sheet
+                ) = get_google_sheets()
 
                 # Connect to Tigris
                 tigris_client, bucket_name = get_tigris_client()
@@ -713,14 +714,7 @@ if st.button(
 
                     file_records.append(supplementary_record)
 
-                # Connect to Google Sheets
-                (
-                    submissions_sheet,
-                    authors_sheet,
-                    files_sheet
-                ) = get_google_sheets()
-
-                # Save submission details
+                # Save research details
                 submission_row = [
                     submission_id,
                     paper_title.strip(),
@@ -740,7 +734,7 @@ if st.button(
                     value_input_option="USER_ENTERED"
                 )
 
-                # Main author record
+                # Save main author
                 author_rows = [[
                     str(uuid.uuid4()),
                     submission_id,
@@ -753,7 +747,7 @@ if st.button(
                     "Main Author"
                 ]]
 
-                # Co-author records
+                # Save co-authors
                 for coauthor in coauthor_data:
 
                     author_rows.append([
@@ -773,7 +767,7 @@ if st.button(
                     value_input_option="USER_ENTERED"
                 )
 
-                # File records
+                # Save file details
                 file_rows = []
 
                 for file_record in file_records:
@@ -794,7 +788,7 @@ if st.button(
                     value_input_option="USER_ENTERED"
                 )
 
-            # ---------- SUCCESS MESSAGE ----------
+            # ---------- SUCCESS CONFIRMATION ----------
             st.success(
                 "🎉 Your research paper has been submitted successfully!"
             )
@@ -803,11 +797,20 @@ if st.button(
 
             st.write("**Submission ID:**", submission_id)
             st.write("**Research Paper Title:**", paper_title)
+            st.write("**Research Category:**", research_category)
+            st.write("**Research Type:**", research_type)
             st.write("**Main Author:**", author_name)
             st.write("**Main Author Email:**", author_email)
+            st.write("**Institution:**", author_institution)
             st.write("**Uploaded Manuscript:**", research_paper.name)
             st.write("**Co-authors:**", len(coauthor_data))
-            st.write("**Files Uploaded:**", len(file_records))
+            st.write("**Total Files Uploaded:**", len(file_records))
+
+            for i, coauthor in enumerate(coauthor_data):
+                st.write(
+                    f"**Co-author {i + 1}:** "
+                    f"{coauthor['name']} ({coauthor['email']})"
+                )
 
             st.info(
                 "Please save your Submission ID for future reference."
