@@ -1,6 +1,14 @@
 
 import streamlit as st
 import re
+import uuid
+import boto3
+import gspread
+import os
+from datetime import datetime, timezone
+from google.oauth2.service_account import Credentials
+from botocore.config import Config
+
 
 # ---------- PAGE SETTINGS ----------
 st.set_page_config(
@@ -9,9 +17,11 @@ st.set_page_config(
     layout="wide"
 )
 
+
 # ---------- SESSION STATE ----------
 if "coauthors" not in st.session_state:
     st.session_state.coauthors = 1
+
 
 # ---------- CSS DESIGN ----------
 st.markdown("""
@@ -153,9 +163,108 @@ div[data-testid="stFileUploader"] {
 """, unsafe_allow_html=True)
 
 
+# ---------- GOOGLE SHEETS CONNECTION ----------
+def get_google_sheets():
+
+    credentials_info = dict(st.secrets["gcp_service_account"])
+
+    scopes = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive"
+    ]
+
+    credentials = Credentials.from_service_account_info(
+        credentials_info,
+        scopes=scopes
+    )
+
+    client = gspread.authorize(credentials)
+
+    spreadsheet = client.open_by_key(
+        st.secrets["spreadsheet_id"]
+    )
+
+    submissions_sheet = spreadsheet.worksheet(
+        "Research_Submissions"
+    )
+
+    authors_sheet = spreadsheet.worksheet(
+        "Authors"
+    )
+
+    files_sheet = spreadsheet.worksheet(
+        "Research_Files"
+    )
+
+    return submissions_sheet, authors_sheet, files_sheet
+
+
+# ---------- TIGRIS CONNECTION ----------
+def get_tigris_client():
+
+    config = st.secrets["tigris"]
+
+    client = boto3.client(
+        "s3",
+        endpoint_url=config["endpoint_url"],
+        aws_access_key_id=config["access_key_id"],
+        aws_secret_access_key=config["secret_access_key"],
+        region_name=config["region"],
+        config=Config(signature_version="s3v4")
+    )
+
+    return client, config["bucket_name"]
+
+
+# ---------- FILE UPLOAD ----------
+def upload_to_tigris(
+    client,
+    bucket_name,
+    uploaded_file,
+    submission_id,
+    category
+):
+
+    original_name = os.path.basename(uploaded_file.name)
+
+    safe_name = re.sub(
+        r"[^A-Za-z0-9._-]",
+        "_",
+        original_name
+    )
+
+    file_id = str(uuid.uuid4())
+
+    storage_path = (
+        f"submissions/{submission_id}/"
+        f"{category}/{file_id}_{safe_name}"
+    )
+
+    file_bytes = uploaded_file.getvalue()
+
+    client.put_object(
+        Bucket=bucket_name,
+        Key=storage_path,
+        Body=file_bytes,
+        ContentType=uploaded_file.type or "application/octet-stream"
+    )
+
+    return {
+        "file_id": file_id,
+        "file_name": original_name,
+        "file_type": uploaded_file.type or "application/octet-stream",
+        "file_size": len(file_bytes),
+        "storage_path": storage_path,
+        "upload_date": datetime.now(timezone.utc).isoformat(),
+        "file_category": category
+    }
+
+
 # ---------- HELPER FUNCTIONS ----------
 def show_label(label, required=False):
+
     star = '<span class="required-star">*</span>' if required else ''
+
     st.markdown(
         f'<div class="field-label">{label} {star}</div>',
         unsafe_allow_html=True
@@ -163,7 +272,9 @@ def show_label(label, required=False):
 
 
 def required_text_input(label, key, **kwargs):
+
     show_label(label, required=True)
+
     return st.text_input(
         label,
         key=key,
@@ -173,7 +284,9 @@ def required_text_input(label, key, **kwargs):
 
 
 def optional_text_input(label, key, **kwargs):
+
     show_label(label)
+
     return st.text_input(
         label,
         key=key,
@@ -183,7 +296,9 @@ def optional_text_input(label, key, **kwargs):
 
 
 def required_text_area(label, key, **kwargs):
+
     show_label(label, required=True)
+
     return st.text_area(
         label,
         key=key,
@@ -198,9 +313,13 @@ st.markdown("""
     <div class="header-top">
         ✦ RESEARCH • KNOWLEDGE • EXCELLENCE ✦
     </div>
+
     <h1>LIFE SUTRA</h1>
+
     <h2>Where Ideas Create Change.</h2>
+
     <p>Research Paper Submission & Evaluation Portal</p>
+
     <p class="header-tagline">
         📚 Knowledge &nbsp; ✦ &nbsp;
         💡 Innovation &nbsp; ✦ &nbsp;
@@ -216,7 +335,10 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-paper_title = required_text_input("Research Paper Title", "paper_title")
+paper_title = required_text_input(
+    "Research Paper Title",
+    "paper_title"
+)
 
 research_category = required_text_input(
     "Research Category / Subject Area",
@@ -236,6 +358,7 @@ keywords = required_text_input(
 )
 
 show_label("Research Type", required=True)
+
 research_type = st.selectbox(
     "Research Type",
     [
@@ -270,20 +393,35 @@ st.markdown(
 col1, col2 = st.columns(2)
 
 with col1:
-    author_name = required_text_input("Full Name", "author_name")
-    author_email = required_text_input("Email Address", "author_email")
+
+    author_name = required_text_input(
+        "Full Name",
+        "author_name"
+    )
+
+    author_email = required_text_input(
+        "Email Address",
+        "author_email"
+    )
+
     author_institution = required_text_input(
         "Institution / Organization",
         "author_institution"
     )
 
 with col2:
-    author_department = required_text_input("Department", "author_department")
+
+    author_department = required_text_input(
+        "Department",
+        "author_department"
+    )
+
     author_country = required_text_input(
         "Country",
         "author_country",
         value=""
     )
+
     author_orcid = optional_text_input(
         "ORCID ID (Optional)",
         "author_orcid"
@@ -304,18 +442,24 @@ st.caption(
 button_col1, button_col2 = st.columns(2)
 
 with button_col1:
+
     if st.button("➕ Add Co-author"):
+
         if st.session_state.coauthors < 10:
             st.session_state.coauthors += 1
             st.rerun()
+
         else:
             st.warning("Maximum 10 co-authors can be added.")
 
 with button_col2:
+
     if st.button("➖ Remove Last Co-author"):
+
         if st.session_state.coauthors > 0:
             st.session_state.coauthors -= 1
             st.rerun()
+
 
 coauthor_data = []
 
@@ -326,29 +470,35 @@ for i in range(st.session_state.coauthors):
     c1, c2 = st.columns(2)
 
     with c1:
+
         c_name = required_text_input(
             "Full Name",
             f"co_name_{i}"
         )
+
         c_email = required_text_input(
             "Email Address",
             f"co_email_{i}"
         )
+
         c_institution = required_text_input(
             "Institution / Organization",
             f"co_institution_{i}"
         )
 
     with c2:
+
         c_department = required_text_input(
             "Department",
             f"co_department_{i}"
         )
+
         c_country = required_text_input(
             "Country",
             f"co_country_{i}",
             value=""
         )
+
         c_orcid = optional_text_input(
             "ORCID ID (Optional)",
             f"co_orcid_{i}"
@@ -408,6 +558,7 @@ st.write(
     "Please review all the information before submitting your research paper."
 )
 
+
 if st.button(
     "🚀 Submit Paper",
     type="primary",
@@ -428,10 +579,13 @@ if st.button(
 
     if not keywords.strip():
         errors.append("Keywords are required.")
+
     else:
+
         keyword_list = [
             k.strip() for k in keywords.split(",") if k.strip()
         ]
+
         if not 3 <= len(keyword_list) <= 8:
             errors.append("Please enter between 3 and 8 keywords.")
 
@@ -450,7 +604,11 @@ if st.button(
 
     if not author_email.strip():
         errors.append("Main Author Email is required.")
-    elif not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", author_email):
+
+    elif not re.match(
+        r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+        author_email
+    ):
         errors.append("Please enter a valid Main Author Email.")
 
     if not author_institution.strip():
@@ -470,6 +628,7 @@ if st.button(
 
         if not coauthor["email"].strip():
             errors.append(f"Co-author {i + 1}: Email is required.")
+
         elif not re.match(
             r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
             coauthor["email"]
@@ -488,46 +647,191 @@ if st.button(
     # File validation
     if research_paper is None:
         errors.append("Please upload your Research Paper.")
+
     elif research_paper.size > 200 * 1024 * 1024:
         errors.append("Research Paper must not exceed 200 MB.")
 
     if not references.strip():
         errors.append("References and Bibliography are required.")
 
-    # Result
+    # ---------- VALIDATION RESULT ----------
     if errors:
+
         st.error("Please correct the following details:")
+
         for error in errors:
             st.write(f"❌ {error}")
 
     else:
-        st.success("Your research paper details have passed validation!")
 
-        st.info(
-            "Your submission details are ready. "
-            "Permanent database storage and paper evaluation "
-            "will be connected in the next development stage."
+        # Generate unique submission ID
+        submission_id = (
+            "LS-"
+            + datetime.now(timezone.utc).strftime("%Y%m%d")
+            + "-"
+            + uuid.uuid4().hex[:8].upper()
         )
 
-        st.markdown("### 📋 Submission Preview")
+        submission_date = datetime.now(
+            timezone.utc
+        ).isoformat()
 
-        st.write("**Research Paper Title:**", paper_title)
-        st.write("**Research Category:**", research_category)
-        st.write("**Research Type:**", research_type)
-        st.write("**Main Author:**", author_name)
-        st.write("**Main Author Email:**", author_email)
-        st.write("**Institution:**", author_institution)
-        st.write("**Uploaded Paper:**", research_paper.name)
-        st.write("**Co-authors:**", len(coauthor_data))
+        try:
 
-        for i, coauthor in enumerate(coauthor_data):
-            st.write(
-                f"**Co-author {i + 1}:** "
-                f"{coauthor['name']} ({coauthor['email']})"
+            with st.spinner(
+                "Submitting your research paper. Please wait..."
+            ):
+
+                # Connect to Tigris
+                tigris_client, bucket_name = get_tigris_client()
+
+                # Upload manuscript
+                file_records = []
+
+                main_file_record = upload_to_tigris(
+                    tigris_client,
+                    bucket_name,
+                    research_paper,
+                    submission_id,
+                    "manuscript"
+                )
+
+                file_records.append(main_file_record)
+
+                # Upload supplementary files
+                for supplementary_file in supplementary_files:
+
+                    supplementary_record = upload_to_tigris(
+                        tigris_client,
+                        bucket_name,
+                        supplementary_file,
+                        submission_id,
+                        "supplementary"
+                    )
+
+                    file_records.append(supplementary_record)
+
+                # Connect to Google Sheets
+                (
+                    submissions_sheet,
+                    authors_sheet,
+                    files_sheet
+                ) = get_google_sheets()
+
+                # Save research submission
+                submission_row = [
+                    submission_id,
+                    paper_title.strip(),
+                    research_category.strip(),
+                    abstract.strip(),
+                    keywords.strip(),
+                    research_type,
+                    research_methodology.strip(),
+                    iks_domain.strip(),
+                    references.strip(),
+                    submission_date,
+                    "Submitted"
+                ]
+
+                submissions_sheet.append_row(
+                    submission_row,
+                    value_input_option="USER_ENTERED"
+                )
+
+                # Prepare main author row
+                author_rows = []
+
+                author_rows.append([
+                    str(uuid.uuid4()),
+                    submission_id,
+                    author_name.strip(),
+                    author_email.strip(),
+                    author_institution.strip(),
+                    author_department.strip(),
+                    author_country.strip(),
+                    author_orcid.strip(),
+                    "Main Author"
+                ])
+
+                # Prepare co-author rows
+                for coauthor in coauthor_data:
+
+                    author_rows.append([
+                        str(uuid.uuid4()),
+                        submission_id,
+                        coauthor["name"].strip(),
+                        coauthor["email"].strip(),
+                        coauthor["institution"].strip(),
+                        coauthor["department"].strip(),
+                        coauthor["country"].strip(),
+                        coauthor["orcid"].strip(),
+                        "Co-author"
+                    ])
+
+                # Save all authors
+                authors_sheet.append_rows(
+                    author_rows,
+                    value_input_option="USER_ENTERED"
+                )
+
+                # Prepare file rows
+                file_rows = []
+
+                for file_record in file_records:
+
+                    file_rows.append([
+                        file_record["file_id"],
+                        submission_id,
+                        file_record["file_name"],
+                        file_record["file_type"],
+                        file_record["file_size"],
+                        file_record["storage_path"],
+                        file_record["upload_date"],
+                        file_record["file_category"]
+                    ])
+
+                # Save file metadata
+                files_sheet.append_rows(
+                    file_rows,
+                    value_input_option="USER_ENTERED"
+                )
+
+            # ---------- SUCCESS MESSAGE ----------
+            st.success(
+                "🎉 Your research paper has been submitted successfully!"
             )
 
-        if supplementary_files:
-            st.write("**Supplementary Files:**", len(supplementary_files))
+            st.markdown("### 📋 Submission Confirmation")
+
+            st.write("**Submission ID:**", submission_id)
+
+            st.write("**Research Paper Title:**", paper_title)
+
+            st.write("**Main Author:**", author_name)
+
+            st.write("**Main Author Email:**", author_email)
+
+            st.write("**Uploaded Manuscript:**", research_paper.name)
+
+            st.write("**Co-authors:**", len(coauthor_data))
+
+            st.write("**Files Uploaded:**", len(file_records))
+
+            st.info(
+                "Please save your Submission ID for future reference."
+            )
+
+        except Exception:
+
+            st.error(
+                "We could not complete your submission. "
+                "Please try again later or contact the administrator."
+            )
+
+            st.caption(
+                "If the error continues, contact the administrator "
+                "with the approximate submission time."
+            )
 
 
 # ---------- FOOTER ----------
