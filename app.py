@@ -5,6 +5,7 @@ import uuid
 import boto3
 import gspread
 import os
+
 from datetime import datetime, timezone
 from google.oauth2.service_account import Credentials
 from botocore.config import Config
@@ -308,6 +309,9 @@ def required_text_area(label, key, **kwargs):
 
 
 # ---------- HEADER ----------
+# हा header फक्त एकदाच ठेवायचा आहे.
+# HTML tags text म्हणून दिसणार नाहीत.
+
 st.markdown("""
 <div class="main-header">
     <div class="header-top">
@@ -664,7 +668,6 @@ if st.button(
 
     else:
 
-        # Generate unique submission ID
         submission_id = (
             "LS-"
             + datetime.now(timezone.utc).strftime("%Y%m%d")
@@ -685,7 +688,7 @@ if st.button(
                 # Connect to Tigris
                 tigris_client, bucket_name = get_tigris_client()
 
-                # Upload manuscript
+                # Upload main manuscript
                 file_records = []
 
                 main_file_record = upload_to_tigris(
@@ -718,7 +721,7 @@ if st.button(
                     files_sheet
                 ) = get_google_sheets()
 
-                # Save research submission
+                # Save submission details
                 submission_row = [
                     submission_id,
                     paper_title.strip(),
@@ -738,10 +741,8 @@ if st.button(
                     value_input_option="USER_ENTERED"
                 )
 
-                # Prepare main author row
-                author_rows = []
-
-                author_rows.append([
+                # Main author record
+                author_rows = [[
                     str(uuid.uuid4()),
                     submission_id,
                     author_name.strip(),
@@ -751,9 +752,9 @@ if st.button(
                     author_country.strip(),
                     author_orcid.strip(),
                     "Main Author"
-                ])
+                ]]
 
-                # Prepare co-author rows
+                # Co-author records
                 for coauthor in coauthor_data:
 
                     author_rows.append([
@@ -768,13 +769,12 @@ if st.button(
                         "Co-author"
                     ])
 
-                # Save all authors
                 authors_sheet.append_rows(
                     author_rows,
                     value_input_option="USER_ENTERED"
                 )
 
-                # Prepare file rows
+                # File records
                 file_rows = []
 
                 for file_record in file_records:
@@ -790,7 +790,6 @@ if st.button(
                         file_record["file_category"]
                     ])
 
-                # Save file metadata
                 files_sheet.append_rows(
                     file_rows,
                     value_input_option="USER_ENTERED"
@@ -804,17 +803,11 @@ if st.button(
             st.markdown("### 📋 Submission Confirmation")
 
             st.write("**Submission ID:**", submission_id)
-
             st.write("**Research Paper Title:**", paper_title)
-
             st.write("**Main Author:**", author_name)
-
             st.write("**Main Author Email:**", author_email)
-
             st.write("**Uploaded Manuscript:**", research_paper.name)
-
             st.write("**Co-authors:**", len(coauthor_data))
-
             st.write("**Files Uploaded:**", len(file_records))
 
             st.info(
