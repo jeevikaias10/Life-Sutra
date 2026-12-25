@@ -167,10 +167,14 @@ div[data-testid="stFileUploader"] {
 # ---------- DATABASE CONNECTION ----------
 def get_database_connection():
 
+    if "DATABASE_URL" not in st.secrets:
+        raise Exception(
+            "DATABASE_URL is missing from Streamlit Cloud Secrets"
+        )
+
     database_url = st.secrets["DATABASE_URL"]
 
     return psycopg.connect(database_url)
-
 
 # ---------- TIGRIS CONNECTION ----------
 def get_tigris_client():
